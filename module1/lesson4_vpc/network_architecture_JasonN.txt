@@ -1,0 +1,30 @@
+NETWORK ARCHITECTURE — Jason N.
+SEIR Foundations, Module 1, Lesson 4
+
+Region: us-east-1 (US East, N. Virginia)
+Availability Zones: us-east-1a, us-east-1b, us-east-1c
+
+VPC CIDR: 10.176.0.0/16
+
+Tier        AZ A (us-east-1a)   AZ B (us-east-1b)   AZ C (us-east-1c)   Future role
+Public      10.176.1.0/24       10.176.2.0/24       10.176.3.0/24       EC2 initially; ALB later
+Private 1   10.176.11.0/24      10.176.12.0/24      10.176.13.0/24      EC2 ASG later
+Private 2   10.176.21.0/24      10.176.22.0/24      10.176.23.0/24      Aurora later
+
+Routing
+Destination     Public   Private 1   Private 2
+10.176.0.0/16   local    local       local
+0.0.0.0/0       IGW      absent      absent
+
+Why I designed it this way
+/16: How many addresses the VPC has. 65,536
+/24: 256 addresses each but AWS reserves 5 per subnet (network address, VPC router, DNS, broadcast, and future use. 
+Reading IP: Third octet, the tens digit dictates tier (0 = public, 1 = private, 2 = private). Ones digit dictates AZ (1 = a, 2 = b, 3 = c).
+Why 3 AZs: For redundancy
+Why separate tiers: One for public routes and 2 for private. 
+
+My VPC uses a /16, which gives it 65,536 addresses, enough room for many subnets as the bank grows. 
+Each subnet is a /24 with 256 addresses, but AWS reserves 5 in every subnet (network address, VPC router,DNS, one for future use .3, and the broadcast address .255), leaving 251 usable.
+You can tell where any IP lives from its third octet: the tens digit is the tier (0 = public, 1 = Private 1 for app servers, 2 = Private 2 for the database) and the ones digit is the AZ (1 = a, 2 = b, 3 = c). 
+For example, 10.XXX.12.40 is in Private 1, AZ B. I spread each tier across three AZs for redundancy, so if one AZ goes down the other two keep the bank running. 
+I separated the tiers so only the public subnets have a route to the Internet Gateway, which keeps the app servers and database off the internet.

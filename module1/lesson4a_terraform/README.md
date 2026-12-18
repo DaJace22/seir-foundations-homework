@@ -15,4 +15,4 @@
 | Terraform build (class5, files 0 and 1) | [screenshots/tf_apply.jpg](screenshots/tf_apply.jpg) | Yes |
 | Console screenshot (app1 in Europe, Ireland) | [screenshots/tf_vpc_console.jpg](screenshots/tf_vpc_console.jpg) | Yes |
 | Notes: What Terraform did, Mistakes I made, Commands I now know by heart | [lesson4a_notes.md](lesson4a_notes.md) | Yes |
-| BAM_8.1 (extra credit): my own Terraform VPC | screenshots/BAM_8.1.jpg | Yes |
+| BAM_8.1 (extra credit): my own Terraform VPC | [screenshots/BAM_8.1.jpg](screenshots/BAM_8.1.jpg) | Yes |

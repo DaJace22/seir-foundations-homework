@@ -1,0 +1,74 @@
+TERRAFORM INTERVIEW QUIZ — Jason N.
+Spotter: Darian George
+Teammates I worked with this week: Darian George
+
+Q1: What is infrastructure as code, and what problem does Terraform solve that clicking in the AWS console doesn't?
+Answer: Infrastructure as Code (IaC) is describing infrastructure using files (code) instead of building it by hand. It's faster than using a console and more repeatable, with less risk of human error. In my 21 runs, using sed to replace the CIDR and name was much quicker and more accurate than doing it manually, and terraform plan showed proof of the expected changes before anything happened. State files track the resources deployed, and apply and destroy let you rapidly deploy or tear down resources. Using the console, there's no way to track the actions that were taken, and errors can propagate through later changes.
+Worked with: Solo
+Sources: Udemy: Terraform Associate 004 Exam Prep; Fireship: Terraform in 100 Seconds; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 1"
+
+Q2: Walk me through IPAD: what do terraform init, plan, apply, and destroy each do? Which of them change real infrastructure?
+Answer: IPAD goes through the following: Init-Initialize working directory: downloads provider plugins, generates and updates lock file, and other necessary dependencies. Plan-Show execution plan: preview what will change, also known as a dry-run. When using terraform noninteractively this is used to generate the execution plan to be used later. Apply-Changes: actually create/modify/destroy infrastructure. Destroy-Destroy all resources managed by this configuration. Apply and destroy are when the actual infrastructure changes. 
+Worked with: Solo
+Sources: Udemy: Terraform Associate 004 Exam Prep, Udemy: Terraform on AWS with SRE & IaC DevOps, Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 2"
+
+Q3: What is a provider? Where is it configured in the class 5 files, and what does version = "~> 3.0" mean?
+Answer: A provider is a plugin that lets Terraform talk to a platform's API (e.g. hashicorp/aws for AWS). In class, we usually provide it in our 0-Auth.tf files. But the job or different courses may differ. Version="~> 3.0" means any hashicorp/aws version 3.n or newer, but not 4.0. 
+Worked with: Solo
+Sources: Udemy: Terraform Associate 004 Exam Prep; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 3"
+
+Q4: What is Terraform state? What's in it, and why must it never go in a public Git repo?
+Answer: Terraform state file is a file that contains the resources that Terraform is tracking on AWS or other service. It lists its ID and other attributes so Terraform can track changes. If it's lost, Terraform would think no resources exist and create them again; risking conflict and cost issues. You never post it publicly because it may contain sensitive information (e.g. account number, passwords, ARNs). 
+Worked with: Solo
+Sources: Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 4"
+Doc link: https://developer.hashicorp.com/terraform/language/state
+
+Q5: Why move state to a remote backend like S3? What do bucket versioning and use_lockfile each protect you from?
+Answer: Storing it in a remote backend allows it to be accessible to the rest of the team instead of isolated on a single computer. This helps to prevent a single point of failure. Versioning allows you to roll back if necessary due to corruption or failure. And use_lockfile prevents more than one person changing things at once. 
+Worked with: Solo
+Sources: Udemy: Terraform on AWS with SRE & IaC DevOps, Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 5"
+Doc link: https://developer.hashicorp.com/terraform/language/backend/s3
+
+Q6: You rename aws_vpc.app1 to aws_vpc.run01 and run terraform plan. What does the plan show, and why? How could you rename it without destroying anything?
+Answer: Plan will show 1 to destroy and 1 to add. If other resources reference the VPC, they will be destroyed and added again too. This is due to how the state file stores the resource addresses. However, you can use a moved block (from/to) to prevent the destroy. 
+Worked with: Solo
+Sources: Udemy: Terraform Associate 004 Exam Prep; Fireship: Terraform in 100 Seconds; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 6"
+Doc link: https://developer.hashicorp.com/terraform/language/modules/develop/refactoring
+
+Q7: How does Terraform know to create the VPC before the subnets? Why does 4-NAT.tf still need depends_on?
+Answer: This is due to Terraform's built-in Implicit/Explicit dependencies. Terraform recognizes what resources are dependent on others before creating or destroying by reading any references. This is listed in the Resource Graph. depends_on is an Explicit dependency that a user states. We used it in the lab because Terraform couldn't recognize that the NAT depended on the IGW because there was no reference. 
+Worked with: Solo
+Sources: Udemy: Terraform on AWS with SRE & IaC DevOps; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 7"
+Doc link: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+
+Q8: What's the difference between terraform plan + terraform apply, and terraform plan -out=FILE + terraform apply FILE? Why does change control (BAM_9.4) depend on the second way?
+Answer: Plan is a preview of changes and a dry run, and apply does the actual infrastructure change. However, a plain apply makes a new plan and shows it before you're prompted, in case anything has changed since you last ran plan. terraform plan -out=FILE saves a plan that you can give to others for confirmation before making changes, and apply FILE applies exactly those changes without any new planning or 'yes' prompt. If anything has changed since plan -out=FILE, Terraform will refuse the apply. It's needed for change control to guarantee that whatever is approved is applied, and only that.
+Worked with: Solo
+Sources: Udemy: Terraform on AWS with SRE & IaC DevOps; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 8"
+Doc link: https://developer.hashicorp.com/terraform/cli/commands/apply
+
+Q9: A teammate changes a route table in the console. What will your next terraform plan show? What is that called, and how should the team handle it?
+Answer: It depends on what the teammate did and what's in the state file (matching ID). If they edit the table or renamed the tag, Terraform will show ~ update in-place. If they recreated it, Terraform plan will ignore it and recreate its own. If they made another edit that can't be updated in place, then Terraform will recreate it. Console changes to infrastructure that don't match the code, are called drift. All drift must be recognized and changes placed in code after approval.
+Worked with: Darian George
+Sources: Udemy: Terraform on AWS with SRE & IaC DevOps; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 9"
+Doc link: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+Q10: You need the same network for dev, staging and prod without copy-pasting files three times. How would you structure it? Compare at least two approaches and their trade-offs.
+Answer: I'd put the network in a module (similar to BAM_9.7 modules/network), using input variables for what differs (e.g. CIDR). You can A: use one folder per environment (dev, staging, prod) with each calling one module, but with different variables; and it uses their own separate backend and state file. Or B: use one folder for all, but with different workspaces. A is fully separate, but requires more coding. B uses less code, but is more susceptible to changing the wrong workspace. I would pick A to prevent human errors. 
+Worked with: Darian George
+Sources: Anton Putra: How To Structure Terraform Project (3 Levels), Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 10"
+Doc link: https://developer.hashicorp.com/terraform/language/block/module and https://developer.hashicorp.com/terraform/cli/workspaces
+
+Q11: The class network has one NAT gateway, in eu-west-1a. What happens to the private subnets in 1b and 1c if 1a fails? How would you change the Terraform to fix it, what would the plan show, and what would it cost?
+Answer: The private subnets would lose outbound internet connection, but can still communicate within the VPC. The fix would be to use NATs in multiple AZs and route tables (count = 3). A new build would show 24 to add (more EIPs, NATs, and route tables). Updating infrastructure would show adds and replacing. However, it would triple the cost due to the additional NATs and EIPs. 
+1 NAT: $0.048 × 730 = $35.04/month
+3 NATs: $0.048 × 730 × 3 = $105.12/month (checked Dec 22, 2026)
+Worked with: Darian George
+Sources: Anton Putra: Terraform AWS VPC Tutorial, Udemy: Terraform on AWS with SRE & IaC DevOps, https://aws.amazon.com/vpc/pricing/, Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 11"
+Doc link: https://developer.hashicorp.com/terraform/language/meta-arguments/count and https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway
+
+Q12: terraform apply fails halfway. The NAT gateway was created, but the route tables weren't. What state is your infrastructure in? What do you do next, and what must you never do?
+Answer: Your infrastructure is in a partially deployed state and likely not functioning as intended, and anything that was built is recorded in state. To fix it, determine the cause of the error. Run terraform plan again to confirm it only shows the missing pieces. If you can resolve it, run apply again; if you're unable to resolve it, consider running destroy to avoid NAT costs. But don't resolve it in the console or by deleting the state file, because Terraform would forget what it built and create duplicates.
+Worked with: Darian George
+Sources: Theo's Week 9 homework, Section 2.4; Claude (claude.ai) prompt: "Help me prepare for Terraform interview question 12"
+Doc link: https://developer.hashicorp.com/terraform/language/state
